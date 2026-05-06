@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Lotería WEB</title>
+<link rel="shortcut icon" href="logo.jpg" type="image/x-icon">
+<style>
+* {
+    overflow: hidden;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: url("fondo.png") center/contain no-repeat;
+    background-size: 100% 100%;
+    color: white;
+    text-align: center;
+
+    display: flex;
+    flex-direction: column; /* 🔥 clave */
+}
+
+body, html {
+    height: 100%;
+    margin: 0;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.60); /* ajustá 0.3 - 0.6 */
+    z-index: -1;
+}
+
+h1 {
+    margin: 10px;
+}
+
+.ultimo {
+    margin: 10px 0;
+    transition: transform 0.3s, opacity 0.3s;
+    height: 166px;
+
+    font-size: 10em;
+    color: #ffd700;
+
+    text-shadow:
+        0 0 20px rgba(0,0,0,0.8),
+        0 0 40px rgba(255,215,0,0.4);
+}
+
+.animar {
+    transform: scale(1.3);
+    opacity: 0.5;
+}
+
+.ultimos5 {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    font-size: 3em;
+    min-height: 55px;
+
+    background: rgba(0,0,0,0.6);
+    padding: 5px 10px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    background: rgba(0, 0, 0, 0.35); /* antes 0.35 aprox */
+    gap: 6px;
+
+    /* width: 100px; */
+    width: 60%;
+    margin: auto;
+
+    flex: 1;
+
+    padding: 10px;
+
+    align-content: stretch; /* 🔥 importante */
+}
+
+.celda {
+    padding: 0px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+
+    /* aspect-ratio: 1 / 1; */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 6px;
+    background: #00000075;
+
+    font-size: clamp(12px, 2vw, 28px); /* 🔥 escala bien */
+}
+
+/* colores bingo */
+.rango1.activo { background: #3498db; }
+.rango2.activo { background: #f1c40f; color:black; }
+.rango3.activo { background: #e74c3c; }
+
+.activo {
+    font-weight: bold;
+}
+
+.controles {
+    position: fixed;
+    bottom: 10px;
+    width: 100%;
+}
+
+input, button {
+    font-size: 1.5em;
+    padding: 8px;
+    margin: 5px;
+    cursor: pointer;
+}
+
+.stats {
+    margin-top: 5px;
+}
+
+.cartel {
+    width: 15%;
+    padding: 10px;
+    margin: 10px;
+    position: absolute;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-radius: 10px;
+    right: 0;
+    top: calc(50% - 100px);
+    font-size: 20px;
+}
+
+.aaa {
+    color: #f1c40f;
+    font-weight: bold;
+    font-size: 30px;
+}
+
+</style>
+
+</head>
+<body>
+
+    <h1>Lotería Grupo Misionero Papa Francisco</h1>
+
+<div class="ultimo" id="ultimo">--</div>
+
+<div class="ultimos5" id="ultimos5"></div>
+
+<div class="stats" id="stats"></div>
+
+<div class="grid" id="grid"></div>
+
+<div class="cartel">
+    <p>Precio anticipadas: <br><span class="aaa">$3.000 PESOS</span></p>
+    <p>¡Si venis con cosas de Argentina, participas de un sorteo!</p>
+    <p>Premios: electrodomesticos</p>
+    <p>Instagram: <br> <span class="aaa">misionparro</span></p>
+</div>
+
+<!-- <div class="controles" id="controles">
+    <input type="number" id="inputNumero" min="1" max="99">
+    <button onclick="agregarNumero()">A</button>
+    <button onclick="deshacer()">D</button>
+    <button onclick="reiniciar()">R</button>
+</div> -->
+
+<audio id="audio" src="sonido.mp3"></audio>
+
+<script>
+let numeros = JSON.parse(localStorage.getItem("numeros")) || [];
+
+function crearGrid() {
+    const grid = document.getElementById("grid");
+    for (let i = 1; i <= 90; i++) {
+        const div = document.createElement("div");
+        div.className = "celda";
+        div.id = "num-" + i;
+        div.textContent = i.toString().padStart(2, "0");
+
+        if (i <= 33) div.classList.add("rango1");
+        else if (i <= 66) div.classList.add("rango2");
+        else div.classList.add("rango3");
+
+        grid.appendChild(div);
+
+        div.addEventListener("click", () => {
+            const numero = i;
+
+            if (numeros.includes(numero)) {
+                numeros = numeros.filter(n => n !== numero);
+                guardar();
+                actualizarPantalla(false);
+            } else {
+                numeros.push(numero);
+                guardar();
+                actualizarPantalla(true);
+            }
+        });
+    }
+}
+
+function actualizarPantalla(animar = false) {
+    for (let i = 1; i <= 90; i++) {
+        document.getElementById("num-" + i).classList.remove("activo");
+    }
+
+    numeros.forEach(n => {
+        document.getElementById("num-" + n).classList.add("activo");
+    });
+
+    const ultimo = document.getElementById("ultimo");
+
+    if (numeros.length) {
+        ultimo.textContent = numeros[numeros.length - 1];
+
+        if (animar) {
+            ultimo.classList.add("animar");
+            setTimeout(() => ultimo.classList.remove("animar"), 300);
+
+            document.getElementById("audio").play();
+        }
+    } else {
+        ultimo.textContent = "--";
+    }
+
+    // últimos 5
+    const ultimos5 = document.getElementById("ultimos5");
+    ultimos5.innerHTML = numeros.slice(-5).reverse().map(n => `<div>${n}</div>`).join("");
+
+    // stats
+    document.getElementById("stats").textContent =
+        `Salieron: ${numeros.length} / 90 | Faltan: ${90 - numeros.length}`;
+}
+
+function guardar() {
+    localStorage.setItem("numeros", JSON.stringify(numeros));
+}
+
+// function agregarNumero() {
+//     const input = document.getElementById("inputNumero");
+//     const valor = parseInt(input.value);
+
+//     if (!valor || valor < 1 || valor > 99) return;
+//     if (numeros.includes(valor)) return;
+
+//     numeros.push(valor);
+//     guardar();
+//     actualizarPantalla(true);
+
+//     input.value = "";
+// }
+
+let buffer = "";
+
+document.addEventListener("keydown", e => {
+
+    // números
+    if (e.key >= "0" && e.key <= "9") {
+        buffer += e.key;
+
+        // límite a 2 dígitos (1-99)
+        if (buffer.length > 2) buffer = buffer.slice(-2);
+    }
+
+    // ENTER → confirmar
+    if (e.key === "Enter") {
+        const valor = parseInt(buffer);
+
+        if (valor >= 1 && valor <= 90 && !numeros.includes(valor)) {
+            numeros.push(valor);
+            guardar();
+            actualizarPantalla(true);
+        }
+
+        buffer = "";
+    }
+
+    if (e.key === "Backspace") {
+        if (buffer.length > 0) {
+            buffer = buffer.slice(0, -1);
+        } else {
+            deshacer();
+        }
+    }
+});
+
+function deshacer() {
+    numeros.pop();
+    guardar();
+    actualizarPantalla();
+}
+
+function reiniciar() {
+    if (!confirm("¿Seguro que querés reiniciar?")) return;
+    if (!confirm("CONFIRMAR: se borran todos los números")) return;
+
+    numeros = [];
+    guardar();
+    actualizarPantalla();
+}
+
+// teclado
+// document.addEventListener("keydown", e => {
+//     if (e.key === "Enter") agregarNumero();
+//     if (e.key === "Backspace") deshacer();
+//     if (e.key.toLowerCase() === "r") reiniciar();
+//     if (e.key.toLowerCase() === "h") {
+//         const c = document.getElementById("controles");
+//         c.style.display = c.style.display === "none" ? "block" : "none";
+//     }
+// });
+
+// init
+crearGrid();
+actualizarPantalla();
+</script>
+
+</body>
+</html>
