@@ -21,6 +21,62 @@ body {
     flex-direction: column; /* 🔥 clave */
 }
 
+.jugada {
+    font-size: 2.2em;
+    font-weight: bold;
+
+    color: #ffffff;
+
+    text-transform: uppercase;
+    letter-spacing: 2px;
+
+    padding: 10px 25px;
+
+    background: linear-gradient(
+        135deg,
+        rgba(0,0,0,0.65),
+        rgba(0,0,0,0.35)
+    );
+
+    /* border: 2px solid rgba(255,255,255,0.15); */
+
+    /* border-radius: 14px; */
+
+    backdrop-filter: blur(4px);
+
+    box-shadow:
+        0 0 15px rgba(0,0,0,0.5),
+        0 0 25px rgba(255,215,0,0.15);
+
+    display: inline-block;
+
+    text-shadow:
+        0 0 8px rgba(0,0,0,0.8),
+        0 0 18px rgba(255,255,255,0.2);
+
+    transition: all 0.3s ease;
+}
+
+.seis {
+    font-size: 0.5em;
+}
+
+h2 {
+    margin: 0;
+}
+
+.rojo {
+    color: red;
+}
+
+.verde {
+    color: green;
+}
+
+.azul {
+    color: blue;
+}
+
 body, html {
     height: 100%;
     margin: 0;
@@ -57,9 +113,10 @@ h1 {
 }
 
 .ultimos5 {
+    backdrop-filter: blur(4px);
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: 20px;
     font-size: 3em;
     min-height: 55px;
 
@@ -68,6 +125,7 @@ h1 {
 }
 
 .grid {
+    backdrop-filter: blur(4px);
     display: grid;
     grid-template-columns: repeat(10, 1fr);
     background: rgba(0, 0, 0, 0.35); /* antes 0.35 aprox */
@@ -133,11 +191,13 @@ input, button {
     padding: 10px;
     margin: 10px;
     position: absolute;
+    opacity: 0.0;
     background-color: rgba(0, 0, 0, 0.35);
     border-radius: 10px;
     right: 0;
     top: calc(50% - 100px);
     font-size: 20px;
+    backdrop-filter: blur(4px);
 }
 
 .aaa {
@@ -151,7 +211,11 @@ input, button {
 </head>
 <body>
 
-    <h1>Lotería Grupo Misionero Papa Francisco</h1>
+    <!-- <h1>Lotería Grupo Misionero Papa Francisco</h1> -->
+    <h2 class="jugada">
+        <span id="titulojugada">Jugada Numero: <span id="numjugada">1</span></span>
+        <br><span class="seis">¡Son 6!</span>
+    </h2>
 
 <div class="ultimo" id="ultimo">--</div>
 
@@ -162,9 +226,7 @@ input, button {
 <div class="grid" id="grid"></div>
 
 <div class="cartel">
-    <p>Precio anticipadas: <br><span class="aaa">$3.000 PESOS</span></p>
     <p>¡Si venis con cosas de Argentina, participas de un sorteo!</p>
-    <p>Premios: electrodomesticos</p>
     <p>Instagram: <br> <span class="aaa">misionparro</span></p>
 </div>
 
@@ -178,6 +240,63 @@ input, button {
 <audio id="audio" src="sonido.mp3"></audio>
 
 <script>
+const colores = ["rojo", "verde", "azul"];
+let indice = 0;
+document.addEventListener("keydown", e => {
+    if (e.key === "m"){
+        switch (indice) {
+            case 0:
+                document.getElementById('titulojugada').className = '';
+                document.getElementById('titulojugada').classList.add(colores[indice])
+                indice=1
+                break;
+            case 1:
+                document.getElementById('titulojugada').className = '';
+                document.getElementById('titulojugada').classList.add(colores[indice])
+                indice=2
+                break;
+            case 2:
+                document.getElementById('titulojugada').className = '';
+                document.getElementById('titulojugada').classList.add(colores[indice])
+                indice=0
+                break;
+        }
+        document.getElementById('titulojugada').classList.add('rojo')
+    }
+});
+
+const numerosS = ["","1", "2", "3","4","5","6"];
+let coloresS = 1;
+document.addEventListener("keydown", e => {
+    if (e.key === "n"){
+        switch (coloresS) {
+            case 1:
+                coloresS=2
+                document.getElementById('numjugada').textContent = numerosS[coloresS];
+                break;
+            case 2:
+                coloresS=3
+                document.getElementById('numjugada').textContent = numerosS[coloresS] + " Especial";
+                break;
+            case 3:
+                coloresS=4
+                document.getElementById('numjugada').textContent = numerosS[coloresS];
+                break;
+            case 4:
+                coloresS=5
+                document.getElementById('numjugada').textContent = numerosS[coloresS] + " Especial";
+                break;
+            case 5:
+                coloresS=1
+                document.getElementById('numjugada').textContent = numerosS[coloresS];
+                break;
+            
+        }
+        document.getElementById('titulojugada').classList.add('rojo')
+    }
+});
+
+
 let numeros = JSON.parse(localStorage.getItem("numeros")) || [];
 
 function crearGrid() {
@@ -228,6 +347,8 @@ function actualizarPantalla(animar = false) {
             ultimo.classList.add("animar");
             setTimeout(() => ultimo.classList.remove("animar"), 300);
 
+            document.getElementById("audio").pause();
+            document.getElementById("audio").currentTime = 0;
             document.getElementById("audio").play();
         }
     } else {
